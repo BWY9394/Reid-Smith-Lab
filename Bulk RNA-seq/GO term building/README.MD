@@ -176,3 +176,33 @@ enrich_res <- enricher(
   TERM2GENE = gene2go
 )
 ```
+
+
+### Tips for building the GO term databases
+---
+
+For genomes (and thereby associated annotations) mined from phytozome, genes are annotated with KOG, KEGG, ENZYME, Pathway and the InterPro family of protein analysis tools (As specified in Phytozome). This tool in reference is likely using InterProScan, which relies strictly on known, conserved protein domains and families, meaning it cannot assign Gene Ontology (GO) terms to novel, species-specific, or poorly characterized sequences. Depending on how well-studied your organism is, domain-based annotation typically covers between 40% and 70% of the predicted proteome.
+
+For coverage, the usual approach is to combine rather than replace. InterProScan is the natural complement to eggNOG-mapper: it's domain-based rather than orthology-based, and InterPro2GO will pick up GO terms for proteins where eggNOG found no usable ortholog. PANNZER2 is also worth trying, it's specifically built for GO prediction in non-model organisms. Take the union of the three and you'll usually close most of the gap.
+
+For KEGG specifically, eggNOG's KO assignments are serviceable but BlastKOALA / GhostKOALA come directly from KEGG and generally do better. https://www.kegg.jp/blastkoala/
+
+Since this is plants: if you have a reasonably close sequenced relative, orthology transfer often beats de novo annotation on coverage. Run OrthoFinder against Arabidopsis or rice and carry over the TAIR / RAP-DB annotations for confident one-to-one orthologs. Also have a look at Mercator4 / MapMan -- plant-specific functional bins, usually far more interpretable for plant biology than generic GO terms, and coverage on plant proteomes is good.
+
+The one bias you can't engineer away: annotation transfer favours conserved genes, so lineage-specific and fast-evolving genes stay unannotated no matter which tool you use. If one of your modules happens to be enriched for exactly those, you will systematically undercall it. Better to state that as a limitation than to assume more tools will fix it.
+
+### Actually running the GO Term analysis (https://www.biostars.org/p/9621297/)
+---
+That said, missing annotations matter less than you'd think, provided your background is consistent. Enrichment compares your module against a universe, so if both come from the same eggNOG output then unannotated genes are simply absent from both sides and the test is still valid. What genuinely breaks it is testing annotated module genes against a whole-genome background, because then you're comparing against genes that never had a chance to be annotated in the first place.
+
+Two things to get right on the universe:
+
+1. It should be the genes that have annotation, not all genes
+
+2. It should be restricted to the genes that actually went into the WGCNA (i.e. after your expression filtering), not the full gene model set. Using the whole genome as background for a module test is probably a bigger source of false enrichment than your missing GO IDs.
+
+Precision is the thing that actually bites. eggNOG-mapper and InterProScan are orthology and domain based and fairly conservative, PANNZER2 is looser by design. A union inherits the precision of its weakest member, and since your background comes out of the same pipeline that error lands on both sides of the test.
+
+So rather than committing to one strategy up front, keep a record of which tool contributed each term, then rerun the enrichment on the eggNOG + InterProScan subset alone. Terms that survive both runs are solid. Terms that only show up in the union are being carried by the noisiest annotations, and that's worth a sentence in your methods either way.
+
+Union is defensible, and the depth inconsistency is less of a problem than it looks. Enrichment tools propagate terms up the DAG anyway, so a specific term from InterProScan and a general one from eggNOG end up consistent once ancestors are filled in.
