@@ -243,6 +243,54 @@ What's we need from here:
 For an explanation of this and other outputs, refer to:(https://davidemms.github.io/orthofinder_tutorials/exploring-orthofinders-results.html)
 
 
+### 2.1 Runtime
+
+Here is the approximate run-time for 8 species (with 2-3 genome versions for select species, so 11 proteomes total)
+
+```
+Job ID: 458293
+Cluster: ltu-hpc
+User/Group: bweeyang/domain users
+State: COMPLETED (exit code 0)
+Nodes: 1
+Cores per node: 32
+CPU Utilized: 1-04:44:39
+CPU Efficiency: 24.35% of 4-22:01:36 core-walltime
+Job Wall-clock time: 03:41:18
+Memory Utilized: 28.96 GB
+Memory Efficiency: 45.26% of 64.00 GB (64.00 GB/node)
+
+```
+
+So we could probably get away 
+
+```
+#!/bin/bash
+#SBATCH --job-name=Ofind6
+#SBATCH --nodes=1
+#SBATCH --cpus-per-task=12 #reduced from 32
+#SBATCH --mem=40G #reduced from 64
+#SBATCH -t 1-00:00:00 # time (D-HH:MM:SS) reduce from 5 days
+#SBATCH --partition=day
+
+#check that you are in the directory just before your primary_transcripts folder where your longest primary protein transcripts
+
+# Load required modules
+module load OrthoFinder/2.5.4-foss-2020b
+
+# Input directory containing protein FASTA files (51 genomes)
+INPUT_DIR="./8splegumes/primary_transcripts/" 
+#assume you are in the directory one level up from ./8splegumes, so in Ortho for me
+
+# Run OrthoFinder with DIAMOND (much faster for large datasets)
+orthofinder -f ${INPUT_DIR} -t 12 -a 4
+# reduce -t from - 32 to - 12
+
+#-t : dictates no. total for DIAMOND/search-related work
+#-a : number of parallel threads used for OrthoFinder’s internal analysis tasks, which are often RAM-intensive.
+
+```
+
 
 ### 2-alternate. Running an analysis on Reid-Lab HPC/Your personal computer.. 
 
