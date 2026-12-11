@@ -197,7 +197,7 @@ def main(args=None):
     if len(sys.argv) == 3:
         gene_name_function_name = function_dict[sys.argv[2]]
         ScanTags_with_fn(fn, gene_name_function_name)
-        CreatePrimaryTranscriptsFile(fn, dout, gene_name_function_name)
+        CreatePrimaryTranscriptsFile(fn, dout, gene_name_function_name, True)
     else:
         # ScanTags(fn)
         # ScanTags_NCBI(fn)

@@ -262,7 +262,7 @@ Memory Efficiency: 45.26% of 64.00 GB (64.00 GB/node)
 
 ```
 
-So we could probably get away 
+So we could probably get away with:
 
 ```
 #!/bin/bash
@@ -290,6 +290,61 @@ orthofinder -f ${INPUT_DIR} -t 12 -a 4
 #-a : number of parallel threads used for OrthoFinder’s internal analysis tasks, which are often RAM-intensive.
 
 ```
+
+
+#### 2.4 Fixed pimary_transcript.py 
+
+Sometimes you will have files whereby the the protein sequences are demarcated by just a simple > Gene Whatever i.e.
+
+```
+>Psat1g000040.1
+MRSCRSLKSWISSHQPPMAPRPDLPLKGICVWKAKHSSTGSSSTLMESQPTKTEPDSQPL
+DVGPGRSFRNFRFSTAQILQAMEASFS*
+>Psat1g000080.1
+MANHHRSPSSSYKTVLPPQELLDDLCSRFVLNVPQEDLQSFERILFLVEYAHWFYEDNSV
+ENNPSLKSLSLKEFTSLLFNSCDVLKPYVAHIDDIFKDFTSYKVRVPVTGAIILDETFER
+NGEVVCSRYCILQHNINFSRFKQVVLQESLIGLKLLLSKLFIGMEETGFDVSKLLNKDEY
+LEVILDNRECDFTLLLVSKMIYIICPQTKKEISEIAWQRLE*
+>Psat1g000120.2
+MSLLHYSLCGITSNTITTIPISTPKLKCSTNNRFKILAKSNSDQTQPTSSSTSVLSFLCP
+```
+
+The default primary_transcript.py file has a bug such that when you try to run 
+```
+python ./tools/primary_transcripts.py pisum_aa_all.fa last_dot
+```
+
+The following error is dispalyed:
+```
+57835 sequences, 44756 genes
+Traceback (most recent call last):
+  File "./tools/primary_transcripts.py", line 219, in <module>
+    main(args)
+  File "./tools/primary_transcripts.py", line 200, in main
+    CreatePrimaryTranscriptsFile(fn, dout, gene_name_function_name)
+TypeError: CreatePrimaryTranscriptsFile() missing 1 required positional argument: 'q_use_original_accession_line'
+```
+
+To fix, download the primary_transcripts.py file whereby True has been added to the the line,
+```
+CreatePrimaryTranscriptsFile(fn, dout, gene_name_function_name, True)
+```
+
+such that the branch when enabling last_dot can be run.
+
+To understand the logic:
+```
+The script’s GetGeneName_Ensembl() looks for gene: or gene= in each FASTA header. Your headers contain only transcript IDs like >Psat1g000040.1, so the function won’t identify a gene name and will treat every sequence as unidentified. It also calls CreatePrimaryTranscriptsFile() with a missing argument in the len(sys.argv) == 3 branch.
+
+For IDs where the gene name is everything before the final dot, use the script’s last_dot option. It turns Psat1g000040.1 into Psat1g000040, allowing transcript versions such as .1 and .2 to be grouped and the longest sequence selected.
+```
+
+So just run 
+```
+python ./tools/primary_transcripts.py pisum_aa_all.fa last_dot
+```
+
+and you will get your longest protein per gene locus fasta in a subfolder that the script creates called primary_transcript
 
 
 ### 2-alternate. Running an analysis on Reid-Lab HPC/Your personal computer.. 
